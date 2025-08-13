@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Trading Journal — Cloud</title>
+<style>
+  :root {
+    --bg1: #0a0e1f; /* Darker blue for depth */
+    --bg2: #1a2a44; /* Slightly lighter blue */
+    --card: #121b2e; /* Card background */
+    --muted: #a0b2d1; /* Muted text */
+    --green: #2ce47b; /* Brighter green */
+    --red: #ff6b7b; /* Softer red */
+    --yellow: #f7d05e; /* Warm yellow */
+    --glass: rgba(255,255,255,0.05); /* Glass effect */
+    --line: rgba(255,255,255,0.08); /* Subtle border */
+    --select-bg: #1e2a42; /* Select background */
+    --select-hover: #2c3e5c; /* Select hover */
+    --modal-bg: linear-gradient(135deg, #1a2a44 0%, #0a0e1f 100%); /* Modal gradient */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: Inter, system-ui, Segoe UI, Roboto, Arial;
+    color: #e8f0fe;
+    background:
+      url('https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=10') no-repeat center center fixed,
+      linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 80%); /* Fallback gradient */
+    background-size: cover;
+    background-blend-mode: overlay; /* Blend image with gradient */
+    min-height: 100vh;
+  }
+  header {
+    position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(8px);
+    background: linear-gradient(180deg, rgba(10,14,26,0.8), rgba(10,14,26,0.3));
+    border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 20px; margin: 0; color: var(--green); }
+  .letterhead img { max-height: 40px; border-radius: 8px; border: 1px solid var(--line); }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;
+    padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.03); color: #e8f0fe; font-weight: 600;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+  }
+  .btn:hover { transform: translateY(-2px); background: rgba(255,255,255,0.08); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .btn.primary {
+    background: linear-gradient(90deg, var(--green), #1abf6f);
+    color: #021a0f; border: none;
+  }
+  .btn.primary:hover { background: linear-gradient(90deg, #3bf88a, #2ce47b); }
+  .btn.danger {
+    background: linear-gradient(90deg, #ff8a95, var(--red));
+    color: white; border: none;
+  }
+  .btn.danger:hover { background: linear-gradient(90deg, #ffa5ad, #ff7b8b); }
+  .container { max-width: 1280px; margin: 24px auto; padding: 0 20px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 20px; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    border: 1px solid var(--line); border-radius: 16px; padding: 20px;
+    box-shadow: 0 12px 40px rgba(4,10,25,0.5);
+  }
+  h2 { font-size: 20px; margin: 0 0 12px 0; color: #e8f0fe; }
+  label { font-size: 14px; color: var(--muted); margin-bottom: 8px; display: block; }
+  input[type="text"], input[type="time"], input[type="number"], input[type="date"], select, textarea {
+    width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--glass); color: #e8f0fe; font-size: 14px; outline: none;
+    transition: border-color 0.2s ease;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--green); }
+  select { background-color: var(--select-bg); color: #e8f0fe; cursor: pointer; }
+  select option { background-color: var(--select-bg); color: #e8f0fe; }
+  select option:hover { background-color: var(--select-hover); }
+  textarea { min-height: 100px; resize: vertical; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .right-col { display: flex; flex-direction: column; gap: 20px; }
+  .search { display: flex; gap: 10px; align-items: end; }
+  .entry {
+    display: flex; gap: 14px; align-items: flex-start; border: 1px solid var(--line);
+    padding: 14px; border-radius: 12px; background: rgba(255,255,255,0.03);
+  }
+  .entry .meta { flex: 1; }
+  .pill { font-size: 12px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); }
+  .profit { color: var(--green); background: rgba(29,208,107,0.15); border-color: rgba(29,208,107,0.2); }
+  .loss { color: var(--red); background: rgba(255,92,108,0.15); border-color: rgba(255,92,108,0.2); }
+  .modal {
+    position: fixed; inset: 0; display: none; place-items: center; background: rgba(3,6,12,0.75);
+    z-index: 200; transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  .modal.show { display: grid; opacity: 1; visibility: visible; }
+  .modal .panel {
+    width: 600px; max-width: 95%; background: var(--modal-bg); border: 1px solid var(--line);
+    border-radius: 16px; padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    transform: translateY(0); transition: transform 0.3s ease;
+  }
+  .modal .panel h2 { font-size: 24px; margin-bottom: 20px; }
+  .modal .panel label { font-size: 15px; font-weight: 500; }
+  .modal .panel input { padding: 12px; font-size: 15px; }
+  .modal .panel .row { justify-content: center; margin-top: 20px; }
+  .modal .panel .btn { padding: 12px 24px; font-size: 15px; }
+  .center { text-align: center; }
+  .muted { color: var(--muted); }
+  .link { color: var(--yellow); cursor: pointer; text-decoration: underline; transition: color 0.2s ease; }
+  .link:hover { color: #ffe68a; }
+  .small { font-size: 13px; }
+  .thumb { width: 90px; height: 60px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); background: #0b1328; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .hide { display: none !important; }
+  @media (max-width: 1020px) { .container { grid-template-columns: 1fr; } }
+  @media print {
+    header, .right-col, .actions, .hide-print { display: none !important; }
+    body { background: white; color: #000; }
+    .card { border: none; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hide-print">
+  <div class="brand">
+    <div class="letterhead" id="letterheadArea">
+      <span id="lhText" class="muted">Your Letterhead</span>
+      <img id="lhImg" class="hide" alt="Letterhead">
+    </div>
+    <h1>Trading Journal</h1>
+  </div>
+  <div class="row">
+    <button class="btn" id="btnAuth" aria-label="Login or Signup">Login / Signup</button>
+    <button class="btn" id="btnLogout" title="Sign out" style="display:none" aria-label="Logout">Logout</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Left: form -->
+  <div class="card">
+    <h2>Log a Trade</h2>
+    <div class="row hide-print">
+      <input id="lhInput" type="text" placeholder="Letterhead text (optional)" style="flex:1">
+      <input id="lhImageInput" type="file" accept="image/*">
+      <button class="btn" id="saveLetterhead" aria-label="Save Letterhead">Save Letterhead</button>
+    </div>
+
+    <div style="display:grid; gap:12px; margin-top:10px">
+      <div class="grid-2">
+        <div>
+          <label>Date</label>
+          <input id="date" type="date" />
+        </div>
+        <div>
+          <label>Time (trade taken)</label>
+          <input id="time" type="time" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Currency Pair</label>
+          <select id="pair">
+            <option value="">-- select pair --</option>
+            <option>BTCUSD</option>
+            <option>XAUUSD</option>
+            <option>USDJPY</option>
+            <option>GBPJPY</option>
+            <option>GBPUSD</option>
+          </select>
+        </div>
+        <div>
+          <label>Timeframe traded</label>
+          <input id="timeframeTaken" type="text" placeholder="e.g. 1H, 15m" />
+        </div>
+      </div>
+
+      <div>
+        <label>Timeframes analyzed (comma separated)</label>
+        <input id="timeframesAnalyzed" type="text" placeholder="e.g. Daily, 4H, 1H" />
+      </div>
+
+      <div>
+        <label>Reasons for taking the trade (5 slots)</label>
+        <div class="grid-3">
+          <input id="reason1" type="text" placeholder="Reason 1" />
+          <input id="reason2" type="text" placeholder="Reason 2" />
+          <input id="reason3" type="text" placeholder="Reason 3" />
+        </div>
+        <div class="grid-2" style="margin-top:10px">
+          <input id="reason4" type="text" placeholder="Reason 4" />
+          <input id="reason5" type="text" placeholder="Reason 5" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label>Take Profit (TP)</label>
+          <input id="tp" type="text" placeholder="TP price or level" />
+        </div>
+        <div>
+          <label>Stop Loss (SL)</label>
+          <input id="sl" type="text" placeholder="SL price or level" />
+        </div>
+        <div>
+          <label>Risk:Reward</label>
+          <input id="rr" type="text" placeholder="e.g. 1:2" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div>
+          <label>Lot size</label>
+          <input id="lot" type="number" step="0.01" min="0" placeholder="e.g. 0.01" />
+        </div>
+        <div>
+          <label>Account start (before trade)</label>
+          <input id="accStart" type="number" step="0.01" min="0" placeholder="e.g. 1000" />
+        </div>
+        <div>
+          <label>Account end (after trade)</label>
+          <input id="accEnd" type="number" step="0.01" min="0" placeholder="e.g. 1020" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label>Outcome</label>
+          <select id="outcome">
+            <option value="">-- select --</option>
+            <option>Win</option>
+            <option>Loss</option>
+            <option>Break Even</option>
+          </select>
+        </div>
+        <div>
+          <label>Trade Screenshot</label>
+          <input id="screenshot" type="file" accept="image/*" />
+        </div>
+      </div>
+
+      <div>
+        <label>Notes</label>
+        <textarea id="notes" placeholder="Add any notes about this trade"></textarea>
+      </div>
+
+      <div class="actions hide-print">
+        <button class="btn primary" id="saveBtn" aria-label="Save Trade">💾 Save Trade</button>
+        <button class="btn" id="newBtn" aria-label="New Trade">➕ New</button>
+        <button class="btn" id="printBtn" aria-label="Print Trades">🖨️ Print</button>
+        <button class="btn" id="exportPDFBtn" aria-label="Export to PDF">📄 Export PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: filters + list -->
+  <div class="right-col">
+    <div class="card hide-print">
+      <h2>Find Trades</h2>
+      <div class="grid-2">
+        <div>
+          <label>From date</label>
+          <input id="fromDate" type="date" />
+        </div>
+        <div>
+          <label>To date</label>
+          <input id="toDate" type="date" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="filterBtn" aria-label="Filter Trades">Filter</button>
+        <button class="btn" id="clearFilterBtn" aria-label="Clear Filters">Clear</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Saved Trades</h2>
+      <div id="tradeList" style="display:flex; flex-direction:column; gap:12px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal" id="authModal">
+  <div class="panel">
+    <h2 class="center">Welcome to Trading Journal</h2>
+    <div class="grid-2">
+      <div>
+        <label>Email</label>
+        <input id="authEmail" type="email" placeholder="you@example.com">
+      </div>
+      <div>
+        <label>Password</label>
+        <input id="authPassword" type="password" placeholder="••••••••">
+      </div>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label>Confirm Password (signup)</label>
+        <input id="authPassword2" type="password" placeholder="••••••••">
+      </div>
+      <div>
+        <label class="small">&nbsp;</label>
+        <div class="row">
+          <button class="btn primary" id="doLogin" aria-label="Login">Login</button>
+          <button class="btn" id="doSignup" aria-label="Signup">Signup</button>
+        </div>
+      </div>
+    </div>
+    <div class="center small" style="margin-top:16px">
+      <span class="link" id="forgotLink" aria-label="Forgot Password">Forgot password?</span> ·
+      <span class="link" id="closeAuth" aria-label="Close Authentication Modal">Close</span>
+    </div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="modal" id="pinModal">
+  <div class="panel">
+    <h2 class="center" id="pinTitle">Set PIN</h2>
+    <div id="pinSetArea">
+      <label>Choose a 4–8 digit PIN</label>
+      <input id="pin1" type="password" inputmode="numeric" maxlength="8" placeholder="Enter PIN">
+      <label>Confirm PIN</label>
+      <input id="pin2" type="password" inputmode="numeric" maxlength="8" placeholder="Confirm PIN">
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="savePinBtn" aria-label="Save PIN">Save PIN</button>
+      </div>
+    </div>
+    <div id="pinUnlockArea" class="hide">
+      <label>Enter PIN to unlock</label>
+      <input id="pinUnlock" type="password" inputmode="numeric" maxlength="8" placeholder="PIN">
+      <div class="row" style="margin-top:12px">
+        <button class="btn primary" id="unlockBtn" aria-label="Unlock with PIN">Unlock</button>
+        <button class="btn" id="resetPinBtn" title="Requires re-login" aria-label="Reset PIN">Reset PIN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Reset password modal -->
+<div class="modal" id="resetModal">
+  <div class="panel">
+    <h2 class="center">Reset Password</h2>
+    <label>Email</label>
+    <input id="resetEmail" type="email" placeholder="you@example.com">
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="sendReset" aria-label="Send Password Reset Email">Send reset email</button>
+      <button class="btn" id="closeReset" aria-label="Close Reset Password Modal">Close</button>
+    </div>
+    <div class="small muted" style="margin-top:8px">Check your inbox for a link.</div>
+  </div>
+</div>
+
+<!-- jsPDF + html2canvas for PDF export -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+<!-- Firebase v9 modular CDN -->
+<script type="module">
+  // 1) Firebase imports
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import {
+    getAuth, onAuthStateChanged, signInWithEmailAndPassword,
+    createUserWithEmailAndPassword, signOut, sendPasswordResetEmail
+  } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+  import {
+    getFirestore, doc, setDoc, getDoc, addDoc, getDocs, deleteDoc,
+    collection, query, where, orderBy
+  } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+  import {
+    getStorage, ref, uploadBytes, getDownloadURL
+  } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-storage.js";
+
+  // 2) REPLACE WITH YOUR FIREBASE PROJECT CONFIGURATION
+  // You MUST update this with your Firebase project's config from the Firebase Console
+  const firebaseConfig = {
+    apiKey: "PASTE_YOUR_API_KEY",
+    authDomain: "PASTE_YOUR_AUTH_DOMAIN.firebaseapp.com",
+    projectId: "PASTE_YOUR_PROJECT_ID",
+    storageBucket: "PASTE_YOUR_STORAGE_BUCKET.appspot.com",
+    messagingSenderId: "PASTE_YOUR_MESSAGING_SENDER_ID",
+    appId: "PASTE_YOUR_APP_ID"
+  };
+
+  // Init
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+  const storage = getStorage(app);
+
+  // --- DOM helpers ---
+  const $ = (id)=>document.getElementById(id);
+  const authModal = $("authModal");
+  const pinModal  = $("pinModal");
+  const resetModal= $("resetModal");
+  const btnAuth = $("btnAuth"), btnLogout = $("btnLogout");
+
+  // Letterhead display
+  const lhText = $("lhText"); const lhImg = $("lhImg");
+  $("saveLetterhead").onclick = async()=>{
+    const text = $("lhInput").value.trim();
+    const imgFile = $("lhImageInput").files[0];
+    if(!auth.currentUser){ alert("Please log in to save letterhead."); return; }
+    const uref = doc(db, "users", auth.currentUser.uid);
+    let updates = {};
+    if(text){ 
+      updates.letterheadText = text; 
+      lhText.textContent = text; 
+      lhText.classList.remove("hide"); 
+      lhImg.classList.add("hide"); 
+    }
+    if(imgFile){
+      if(imgFile.size > 5 * 1024 * 1024){ alert("Image must be under 5MB."); return; }
+      const storageRef = ref(storage, `users/${auth.currentUser.uid}/letterhead.png`);
+      await uploadBytes(storageRef, imgFile);
+      const url = await getDownloadURL(storageRef);
+      updates.letterheadImage = url;
+      lhImg.src = url; 
+      lhImg.classList.remove("hide"); 
+      lhText.classList.add("hide");
+    }
+    if(Object.keys(updates).length){
+      try {
+        await setDoc(uref, updates, { merge:true });
+        alert("Letterhead saved successfully.");
+      } catch(e) {
+        alert(`Error saving letterhead: ${e.message}`);
+      }
+    } else {
+      alert("Please provide text or an image for the letterhead.");
+    }
+  };
+
+  // --- AUTH UI ---
+  $("btnAuth").onclick = ()=> { authModal.style.display = "grid"; authModal.classList.add("show"); };
+  $("closeAuth").onclick = ()=> { authModal.style.display = "none"; authModal.classList.remove("show"); };
+  $("forgotLink").onclick = ()=>{
+    $("resetEmail").value = $("authEmail").value;
+    resetModal.style.display = "grid";
+    resetModal.classList.add("show");
+  };
+  $("closeReset").onclick = ()=> { resetModal.style.display = "none"; resetModal.classList.remove("show"); };
+  $("sendReset").onclick = async()=>{
+    const email = $("resetEmail").value.trim();
+    if(!email) { alert("Please enter an email address."); return; }
+    try{
+      await sendPasswordResetEmail(auth, email);
+      alert("Password reset email sent. Check your inbox.");
+      resetModal.style.display = "none";
+      resetModal.classList.remove("show");
+    }catch(e){ 
+      alert(`Error sending reset email: ${e.message}`); 
+    }
+  };
+
+  $("doLogin").onclick = async()=>{
+    const email = $("authEmail").value.trim();
+    const password = $("authPassword").value;
+    if(!email || !password) { alert("Please enter both email and password."); return; }
+    try{
+      await signInWithEmailAndPassword(auth, email, password);
+      authModal.style.display = "none";
+      authModal.classList.remove("show");
+    }catch(e){ 
+      alert(`Login failed: ${e.message}`); 
+    }
+  };
+  $("doSignup").onclick = async()=>{
+    const email = $("authEmail").value.trim();
+    const p1 = $("authPassword").value, p2 = $("authPassword2").value;
+    if(!email || !p1) { alert("Please enter both email and password."); return; }
+    if(p1.length < 6) { alert("Password must be at least 6 characters."); return; }
+    if(p1 !== p2) { alert("Passwords do not match."); return; }
+    try{
+      await createUserWithEmailAndPassword(auth, email, p1);
+      authModal.style.display = "none";
+      authModal.classList.remove("show");
+    }catch(e){ 
+      alert(`Signup failed: ${e.message}`); 
+    }
+  };
+  $("btnLogout").onclick = async()=>{
+    try {
+      await signOut(auth);
+      alert("Logged out successfully.");
+    } catch(e) {
+      alert(`Logout failed: ${e.message}`);
+    }
+  };
+
+  // --- PIN LOCK ---
+  let mustUnlock = false;
+  const hashText = async (txt)=>{
+    const enc = new TextEncoder().encode(txt);
+    const buf = await crypto.subtle.digest("SHA-256", enc);
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+  };
+  const showSetPin = ()=>{
+    $("pinTitle").textContent = "Set PIN";
+    $("pinSetArea").classList.remove("hide");
+    $("pinUnlockArea").classList.add("hide");
+    pinModal.style.display = "grid";
+    pinModal.classList.add("show");
+  };
+  const showUnlockPin = ()=>{
+    $("pinTitle").textContent = "Unlock";
+    $("pinSetArea").classList.add("hide");
+    $("pinUnlockArea").classList.remove("hide");
+    pinModal.style.display = "grid";
+    pinModal.classList.add("show");
+  };
+  $("savePinBtn").onclick = async()=>{
+    const a = $("pin1").value, b = $("pin2").value;
+    if(!/^\d{4,8}$/.test(a)) { alert("PIN must be 4–8 digits and numeric only."); return; }
+    if(a !== b) { alert("PINs do not match."); return; }
+    try {
+      const pinHash = await hashText(a);
+      await setDoc(doc(db, "users", auth.currentUser.uid), { pinHash }, { merge: true });
+      pinModal.style.display = "none";
+      pinModal.classList.remove("show");
+      mustUnlock = false;
+      alert("PIN saved successfully.");
+    } catch(e) {
+      alert(`Error saving PIN: ${e.message}`);
+    }
+  };
+  $("unlockBtn").onclick = async()=>{
+    const pin = $("pinUnlock").value;
+    if(!/^\d{4,8}$/.test(pin)) { alert("PIN must be 4–8 digits and numeric only."); return; }
+    try {
+      const pinHash = await hashText(pin);
+      const udoc = await getDoc(doc(db, "users", auth.currentUser.uid));
+      if(udoc.exists() && udoc.data().pinHash === pinHash){
+        pinModal.style.display = "none";
+        pinModal.classList.remove("show");
+        mustUnlock = false;
+        await loadInitial();
+      } else {
+        alert("Incorrect PIN.");
+      }
+    } catch(e) {
+      alert(`Error unlocking: ${e.message}`);
+    }
+  };
+  $("resetPinBtn").onclick = async()=>{
+    if(!confirm("Reset PIN? You will need to set a new one.")) return;
+    try {
+      await setDoc(doc(db, "users", auth.currentUser.uid), { pinHash: null }, { merge: true });
+      alert("PIN reset. Please set a new PIN.");
+      showSetPin();
+    } catch(e) {
+      alert(`Error resetting PIN: ${e.message}`);
+    }
+  };
+
+  onAuthStateChanged(auth, async(user)=>{
+    if(user){
+      btnAuth.style.display = "none"; 
+      btnLogout.style.display = "inline-flex";
+      try {
+        const udoc = await getDoc(doc(db, "users", user.uid));
+        if(udoc.exists()){
+          const data = udoc.data();
+          if(data.letterheadImage){ 
+            lhImg.src = data.letterheadImage; 
+            lhImg.classList.remove("hide"); 
+            lhText.classList.add("hide"); 
+          }
+          if(data.letterheadText){ 
+            lhText.textContent = data.letterheadText; 
+            lhText.classList.remove("hide"); 
+            lhImg.classList.add("hide"); 
+          }
+          if(data.pinHash){ 
+            mustUnlock = true; 
+            showUnlockPin(); 
+          } else { 
+            showSetPin(); 
+          }
+        } else {
+          showSetPin();
+        }
+      } catch(e) {
+        alert(`Error loading user data: ${e.message}`);
+      }
+    } else {
+      btnAuth.style.display = "inline-flex"; 
+      btnLogout.style.display = "none";
+      $("tradeList").innerHTML = "<div class='muted'>Login to see your trades.</div>";
+    }
+  });
+
+  // --- TRADES CRUD + RENDER ---
+  const tradeFields = ()=>{
+    const lot = parseFloat($("lot").value);
+    const accStart = parseFloat($("accStart").value);
+    const accEnd = parseFloat($("accEnd").value);
+    if($("lot").value && isNaN(lot)) { alert("Lot size must be a valid number."); return null; }
+    if($("accStart").value && isNaN(accStart)) { alert("Account start must be a valid number."); return null; }
+    if($("accEnd").value && isNaN(accEnd)) { alert("Account end must be a valid number."); return null; }
+    return {
+      date: $("date").value, 
+      time: $("time").value, 
+      pair: $("pair").value,
+      timeframeTaken: $("timeframeTaken").value.trim(),
+      timeframesAnalyzed: $("timeframesAnalyzed").value.trim(),
+      reasons: ["reason1","reason2","reason3","reason4","reason5"].map(id=>$(id).value.trim()).filter(Boolean),
+      tp: $("tp").value.trim(), 
+      sl: $("sl").value.trim(), 
+      rr: $("rr").value.trim(),
+      lot: lot ? lot.toString() : "", 
+      accStart: accStart ? accStart.toString() : "", 
+      accEnd: accEnd ? accEnd.toString() : "",
+      outcome: $("outcome").value, 
+      notes: $("notes").value.trim()
+    };
+  };
+  const clearForm = ()=>{
+    ["date","time","pair","timeframeTaken","timeframesAnalyzed","tp","sl","rr","lot","accStart","accEnd","notes"].forEach(id=>$(id).value="");
+    ["reason1","reason2","reason3","reason4","reason5"].forEach(id=>$(id).value="");
+    $("outcome").value="";
+    $("screenshot").value=""; // Reset file input
+  };
+
+  const renderTrades = async(trades)=>{
+    const wrap = $("tradeList");
+    if(!trades || trades.length === 0){ 
+      wrap.innerHTML = "<div class='muted'>No trades yet.</div>"; 
+      return; 
+    }
+    const fragment = document.createDocumentFragment();
+    trades.forEach(t=>{
+      const pl = (parseFloat(t.accEnd || 0) - parseFloat(t.accStart || 0)) || 0;
+      const pillCls = pl > 0 ? "profit" : pl < 0 ? "loss" : "";
+      const div = document.createElement("div");
+      div.className = "entry";
+      div.innerHTML = `
+        ${t.screenshotUrl ? `<img class="thumb" src="${t.screenshotUrl}" alt="Trade screenshot">` : `<div class="thumb"></div>`}
+        <div class="meta">
+          <div style="display:flex; justify-content:space-between; gap:8px">
+            <div><strong>${t.pair}</strong> • ${t.date} ${t.time}</div>
+            <div class="pill ${pillCls}">${t.outcome || "—"}</div>
+          </div>
+          <div class="small muted">R:R ${t.rr || "—"} • Lot ${t.lot || "—"} • ${t.timeframeTaken || ""}</div>
+          <div class="small muted">Reasons: ${Array.isArray(t.reasons) ? t.reasons.join(", ") : "—"}</div>
+          <div class="row" style="margin-top:8px">
+            <button class="btn" data-id="${t.id}" data-action="pdf" aria-label="Export Trade to PDF">Export PDF</button>
+            <button class="btn" data-id="${t.id}" data-action="print" aria-label="Print Trade">Print</button>
+            <button class="btn danger" data-id="${t.id}" data-action="delete" aria-label="Delete Trade">Delete</button>
+          </div>
+        </div>`;
+      fragment.appendChild(div);
+    });
+    wrap.innerHTML = "";
+    wrap.appendChild(fragment);
+
+    // Attach actions
+    wrap.querySelectorAll("button[data-action]").forEach(btn=>{
+      btn.onclick = async()=>{
+        const id = btn.getAttribute("data-id");
+        const action = btn.getAttribute("data-action");
+        const t = trades.find(x => x.id === id);
+        if(action === "pdf") { await exportOneToPDF(t); }
+        if(action === "print") { printOne(t); }
+        if(action === "delete") {
+          if(!confirm(`Delete trade for ${t.pair} on ${t.date}?`)) return;
+          try {
+            await deleteDoc(doc(db, "users", auth.currentUser.uid, "trades", id));
+            alert("Trade deleted.");
+            await loadInitial();
+          } catch(e) {
+            alert(`Error deleting trade: ${e.message}`);
+          }
+        }
+      };
+    });
+  };
+
+  let currentTrades = [];
+
+  const loadInitial = async()=>{
+    if(!auth.currentUser || mustUnlock) return;
+    try {
+      const q = query(collection(db, "users", auth.currentUser.uid, "trades"), orderBy("date", "desc"));
+      const snap = await getDocs(q);
+      const list = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+      currentTrades = list;
+      await renderTrades(currentTrades);
+    } catch(e) {
+      alert(`Error loading trades: ${e.message}`);
+    }
+  };
+
+  // Save trade
+  $("saveBtn").onclick = async()=>{
+    if(!auth.currentUser) { alert("Please log in to save trade."); return; }
+    if(mustUnlock) { alert("Unlock with PIN first."); return; }
+    const t = tradeFields();
+    if(!t) return; // Validation failed
+    if(!t.date || !t.time || !t.pair || !t.outcome) { 
+      alert("Please fill date, time, pair, and outcome."); 
+      return; 
+    }
+    try {
+      let screenshotUrl = "";
+      const file = $("screenshot").files[0];
+      if(file){
+        if(file.size > 5 * 1024 * 1024) { alert("Screenshot must be under 5MB."); return; }
+        const sref = ref(storage, `users/${auth.currentUser.uid}/screenshots/${Date.now()}_${file.name}`);
+        await uploadBytes(sref, file);
+        screenshotUrl = await getDownloadURL(sref);
+      }
+      await addDoc(collection(db, "users", auth.currentUser.uid, "trades"), {
+        ...t, screenshotUrl, createdAt: Date.now().toString()
+      });
+      alert("Trade saved successfully.");
+      clearForm();
+      await loadInitial();
+    } catch(e) {
+      alert(`Error saving trade: ${e.message}`);
+    }
+  };
+
+  $("newBtn").onclick = clearForm;
+  $("printBtn").onclick = ()=> window.print();
+
+  // Filter
+  $("filterBtn").onclick = async()=>{
+    if(!auth.currentUser) { alert("Please log in to filter trades."); return; }
+    const from = $("fromDate").value, to = $("toDate").value;
+    if(from && to && from > to) { alert("From date must be before or equal to To date."); return; }
+    let filtered = currentTrades;
+    if(from) filtered = filtered.filter(t => t.date >= from);
+    if(to) filtered = filtered.filter(t => t.date <= to);
+    await renderTrades(filtered);
+  };
+  $("clearFilterBtn").onclick = ()=>{ 
+    $("fromDate").value=""; 
+    $("toDate").value=""; 
+    renderTrades(currentTrades); 
+  };
+
+  // Export ALL/filtered to PDF (list)
+  $("exportPDFBtn").onclick = async()=>{
+    const from = $("fromDate").value, to = $("toDate").value;
+    let data = currentTrades;
+    if(from) data = data.filter(t => t.date >= from);
+    if(to) data = data.filter(t => t.date <= to);
+    if(data.length === 0) { alert("No trades to export."); return; }
+    await exportListToPDF(data);
+  };
+
+  // ----- PDF helpers -----
+  async function exportOneToPDF(t){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const margin = 40; let y = margin;
+
+    try {
+      // Header
+      if(lhImg && !lhImg.classList.contains("hide")){
+        const imgData = await toDataURL(lhImg.src);
+        doc.addImage(imgData, "PNG", margin, y, 140, 40);
+      } else {
+        doc.setFontSize(14); 
+        doc.text(lhText.textContent || "Trading Journal", margin, y + 20);
+      }
+      doc.setFontSize(18); 
+      doc.text(`Trade — ${t.pair}`, margin, y + 70);
+      doc.setFontSize(11);
+      y += 96;
+
+      const lines = [
+        `Date: ${t.date}   Time: ${t.time}`,
+        `Timeframe: ${t.timeframeTaken || "—"} • Analyzed: ${t.timeframesAnalyzed || "—"}`,
+        `TP: ${t.tp || "—"}  SL: ${t.sl || "—"}  R:R ${t.rr || "—"}`,
+        `Lot: ${t.lot || "—"}  Start: ${t.accStart || "—"}  End: ${t.accEnd || "—"}  Outcome: ${t.outcome || "—"}`,
+        `Reasons: ${(t.reasons || []).join(", ") || "—"}`,
+        `Notes: ${t.notes || "—"}`
+      ];
+      lines.forEach(l => { doc.text(l, margin, y); y += 18; });
+
+      if(t.screenshotUrl){
+        try {
+          const img = await toDataURL(t.screenshotUrl);
+          const w = 400, h = 220;
+          doc.addImage(img, "PNG", margin, y + 10, w, h);
+          y += h + 24;
+        } catch(e) {
+          console.error("Error adding screenshot to PDF:", e);
+        }
+      }
+
+      doc.save(`trade_${t.pair}_${t.date}.pdf`);
+    } catch(e) {
+      alert(`Error exporting PDF: ${e.message}`);
+    }
+  }
+
+  async function exportListToPDF(trades){
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const margin = 40; let y = margin;
+
+    try {
+      // header
+      if(lhImg && !lhImg.classList.contains("hide")){
+        const imgData = await toDataURL(lhImg.src);
+        doc.addImage(imgData, "PNG", margin, y, 120, 34);
+      } else {
+        doc.setFontSize(14); 
+        doc.text(lhText.textContent || "Trading Journal", margin, y + 20);
+      }
+      doc.setFontSize(18); 
+      doc.text(`Trades Summary`, margin, y + 70);
+      y += 96;
+
+      doc.setFontSize(11);
+      for(const t of trades){
+        const pl = (parseFloat(t.accEnd || 0) - parseFloat(t.accStart || 0)) || 0;
+        const block = [
+          `${t.date} ${t.time} — ${t.pair} — Outcome: ${t.outcome || "—"} — R:R ${t.rr || "—"} — P/L ${pl.toFixed(2)}`,
+          `TF: ${t.timeframeTaken || "—"} | Analyzed: ${t.timeframesAnalyzed || "—"}`,
+          `TP ${t.tp || "—"} | SL ${t.sl || "—"} | Lot ${t.lot || "—"}`,
+          `Reasons: ${(t.reasons || []).join(", ") || "—"}`,
+          `Notes: ${t.notes || "—"}`
+        ];
+        for(const line of block){
+          if(y > 770){ doc.addPage(); y = margin; }
+          doc.text(line, margin, y); 
+          y += 16;
+        }
+        y += 8;
+      }
+      doc.save(`trades.pdf`);
+    } catch(e) {
+      alert(`Error exporting PDF: ${e.message}`);
+    }
+  }
+
+  function printOne(t){
+    const w = window.open("", "_blank");
+    if(!w) { alert("Unable to open print window. Please allow popups."); return; }
+    w.document.write(`<html><head><title>Print Trade</title></head><body>`);
+    w.document.write(`<h2>${t.pair} — ${t.date} ${t.time}</h2>`);
+    w.document.write(`<p><b>Outcome:</b> ${t.outcome || "—"} | <b>R:R</b> ${t.rr || "—"}</p>`);
+    w.document.write(`<p><b>TF:</b> ${t.timeframeTaken || "—"} | <b>Analyzed:</b> ${t.timeframesAnalyzed || "—"}</p>`);
+    w.document.write(`<p><b>TP:</b> ${t.tp || "—"} | <b>SL:</b> ${t.sl || "—"} | <b>Lot:</b> ${t.lot || "—"}</p>`);
+    w.document.write(`<p><b>Start:</b> ${t.accStart || "—"} | <b>End:</b> ${t.accEnd || "—"}</p>`);
+    w.document.write(`<p><b>Reasons:</b> ${(t.reasons || []).join(", ") || "—"}</p>`);
+    w.document.write(`<p><b>Notes:</b> ${t.notes || "—"}</p>`);
+    if(t.screenshotUrl) w.document.write(`<img src="${t.screenshotUrl}" style="max-width:420px; display:block; margin-top:10px">`);
+    w.document.write(`</body></html>`);
+    w.document.close(); 
+    w.focus(); 
+    w.print();
+  }
+
+  // Utility: image url -> dataURL with CORS handling
+  async function toDataURL(url){
+    try {
+      const res = await fetch(url, { mode: "cors" });
+      if(!res.ok) throw new Error(`HTTP error ${res.status}`);
+      const blob = await res.blob();
+      return await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error("Failed to read image"));
+        r.readAsDataURL(blob);
+      });
+    } catch(e) {
+      console.error("Error in toDataURL:", e);
+      throw e;
+    }
+  }
+
+  // Load trades after unlock
+  window.addEventListener("load", ()=>{ /* UI is ready */ });
+
+  // Allow closing modals by clicking backdrop
+  [authModal, pinModal, resetModal].forEach(m=>{
+    m.addEventListener("click", (e)=> { 
+      if(e.target === m) { 
+        m.style.display = "none"; 
+        m.classList.remove("show"); 
+      } 
+    });
+  });
+</script>
+</body>
+</html>
